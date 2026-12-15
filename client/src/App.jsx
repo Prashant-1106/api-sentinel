@@ -1,55 +1,65 @@
-import { useEffect, useState } from 'react';
+// Application routes.
+//
+// Tree: BrowserRouter > AuthProvider > Routes.
+// - '/'            -> dashboard, protected (redirects to /login when signed
+//                     out, preserving the intended destination).
+// - '/login'      -> public-only (signed-in users bounce to their intended
+//                     destination or the dashboard).
+// - '/register'   -> public-only, same guard.
+// - anything else  -> dashboard (which then applies its own guard).
+//
+// Both guards render <RouteLoading/> while the session cookie is being
+// verified, so there is no flash of the wrong page on refresh.
 
-function App() {
-  const [backendStatus, setBackendStatus] = useState('Checking…');
-  const [backendError, setBackendError] = useState('');
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+import ProtectedRoute from './components/ProtectedRoute';
+import PublicOnlyRoute from './components/PublicOnlyRoute';
+import LoginPage from './pages/LoginPage';
+import RegisterPage from './pages/RegisterPage';
+import DashboardPage from './pages/DashboardPage';
 
-  useEffect(() => {
-    let cancelled = false;
-
-    fetch('/api/health')
-      .then(async (response) => {
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) {
-          throw new Error(data.message || `Backend returned HTTP ${response.status}`);
-        }
-        if (!cancelled) {
-          setBackendStatus(data.message || 'Backend is running');
-          setBackendError('');
-        }
-      })
-      .catch((error) => {
-        if (!cancelled) {
-          setBackendStatus('Backend not reachable');
-          setBackendError(error.message);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
+function RouteLoading() {
   return (
-    <div className="app">
-      <header className="app-header">
-        <h1>API Sentinel</h1>
-        <p>API Monitoring Platform</p>
-      </header>
-
-      <main className="app-main">
-        <section className="status-card" aria-label="Phase 1 status">
-          <h2>Phase 1 is running</h2>
-          <p className="success">React + Vite frontend is working.</p>
-          <p>
-            <strong>Backend:</strong> {backendStatus}
-          </p>
-          {backendError && <p className="error">{backendError}</p>}
-          <p>Authentication, endpoints, monitoring, incidents, and charts come in later phases.</p>
-        </section>
-      </main>
+    <div className="route-loading" role="status" aria-label="Loading">
+      <span className="spinner" aria-hidden="true" />
+      <p>Checking your session…</p>
     </div>
   );
 }
 
-export default App;
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <ProtectedRoute fallback={<RouteLoading />}>
+                <DashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/login"
+            element={
+              <PublicOnlyRoute fallback={<RouteLoading />}>
+                <LoginPage />
+              </PublicOnlyRoute>
+            }
+          />
+          <Route
+            path="/register"
+            element={
+              <PublicOnlyRoute fallback={<RouteLoading />}>
+                <RegisterPage />
+              </PublicOnlyRoute>
+            }
+          />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </AuthProvider>
+    </BrowserRouter>
+  );
+}
