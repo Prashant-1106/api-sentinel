@@ -72,6 +72,19 @@ export const api = {
   post(path, body) {
     return apiRequest(path, { method: 'POST', body });
   },
+
+  put(path, body) {
+    return apiRequest(path, { method: 'PUT', body });
+  },
+
+  patch(path, body) {
+    return apiRequest(path, { method: 'PATCH', body });
+  },
+
+  // DELETE sends no body by default; pass one only if a route ever needs it.
+  delete(path, body) {
+    return apiRequest(path, { method: 'DELETE', body });
+  },
 };
 
 export const authApi = {
