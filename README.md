@@ -45,7 +45,7 @@ Real local demonstration results captured on 16 December 2026. Account informati
 | Authentication and validation | JWT, bcryptjs, HttpOnly cookies, express-validator |
 | Security middleware | Helmet, CORS, express-rate-limit |
 | Testing | Jest, Supertest |
-| Development | npm workspaces, VS Code, Git, GitHub, CodeZero and ChatGPT |
+| Development | npm workspaces, VS Code, Git, GitHub, Code0 and ChatGPT |
 
 ## Architecture
 
@@ -208,19 +208,16 @@ Example endpoint creation payload:
 
 ## Testing and verification
 
-Last verified baseline before the public-registration change: **274 passing tests across 7 suites, 0 failures.** This branch adds 14 Turnstile-specific tests; the expected updated total is 288, but the new suite and full suite must be run locally before claiming that result. The Vite production build previously succeeded; build times vary by machine.
+**Latest verified result:** 288 tests passed across 8 test suites, with 0 failures. The full backend Jest test run completed successfully. The React production build also completed successfully with Vite.
 
-| Suite | Tests |
-| --- | ---: |
-| Authentication | 36 |
-| Endpoint management | 61 |
-| URL safety | 140 |
-| Monitoring service | 9 |
-| Check coordinator | 9 |
-| Dashboard analytics | 8 |
-| **Total** | **263** |
+To reproduce the checks locally, use a local or dedicated test database, never the production database:
 
-The tests cover authentication, ownership, endpoint validation and CRUD, URL safety, monitoring outcomes, check coordination, incident logic and analytics. Monitoring and analytics unit tests use controlled dependencies; this is not a claim of full end-to-end or production security coverage.
+```bash
+npm --workspace server test
+npm --workspace client run build
+```
+
+The automated tests cover authentication, endpoint ownership and CRUD, URL safety, monitoring outcomes, check coordination, incident handling, and dashboard analytics. Unit tests use controlled dependencies where appropriate; passing tests do not constitute a complete end-to-end or production security audit.
 
 ### Manual browser verification
 
@@ -236,19 +233,21 @@ The tests cover authentication, ownership, endpoint validation and CRUD, URL saf
 
 The recovery test deliberately changed the test URL to simulate a successful response; it was not a spontaneous recovery of an unchanged production API. Verify disable/enable scheduling, session isolation and refresh behavior again before treating the application as production-ready.
 
-## CodeZero usage and independent verification
+## Code0 usage and independent verification
 
-CodeZero was used in VS Code with OpenRouter for planning and implementation. The activities below describe work performed during development, not features that were only proposed. Final monitoring, scheduler and dashboard work was completed with ChatGPT-assisted patches and local terminal verification after OpenRouter's free-model limit was reached.
+I used the **Code0 VS Code extension** during development to assist with planning, scaffolding, implementation and debugging. I reviewed the generated changes and independently checked them through source inspection, local tests, production builds and browser workflows. Some later monitoring, scheduler and dashboard refinements were completed with ChatGPT assistance after reaching the Code0 usage limit; those changes were also reviewed and tested locally.
 
-| Activity | CodeZero contribution | Independent verification |
+The following are five specific development activities involving Code0:
+
+| Activity | How Code0 helped | What I independently verified and the outcome |
 | --- | --- | --- |
-| 1. Project planning and initialization | Generated and revised the MERN architecture and phased implementation plan; scaffolded the npm workspaces and application structure. | Started the backend and frontend locally, checked MongoDB connectivity and corrected the port conflict by using port 5001. |
-| 2. Authentication | Implemented registration, login, JWT cookies, protected routes and auth tests. | Ran the backend tests and opened the authenticated dashboard in the browser. |
-| 3. URL safety and endpoint management | Implemented the endpoint model, URL validation, ownership-scoped CRUD routes and tests. | Ran the 237-test backend suite, reviewed URL-rejection output and built the React frontend. |
-| 4. Endpoint management interface | Added the endpoint API client, form, cards, protected page and navigation. | Ran the Vite build and exercised the interface in the browser; later captured actual monitor states. |
-| 5. Initial manual monitoring | Began the monitoring service and check/history routes before the request limit interrupted the task. | Inspected the generated files, identified undefined references and timeout issues, applied ChatGPT-assisted corrections, ran the expanded 246-test suite and verified Check Now in the browser. |
+| 1. Project planning and setup | Helped plan the MERN architecture, organize the npm workspaces and scaffold the initial frontend and backend structure. | Inspected the project structure and scripts, started both applications locally and confirmed the backend connected to MongoDB. The initial development environment was running. |
+| 2. Authentication | Assisted with registration, login, password handling, JWT session cookies, protected routes and authentication tests. | Ran the authentication tests and checked the registration/login flow and access to the protected dashboard in the browser. The session-based authentication workflow was verified. |
+| 3. Endpoint management and URL validation | Assisted with the endpoint model, owner-scoped CRUD APIs, request validation and URL-safety checks. | Reviewed the routes and validation logic, ran the endpoint and URL-safety tests, and checked that invalid or unsafe targets were rejected. Endpoint management and validation behavior were tested. |
+| 4. Frontend and API integration | Assisted with the endpoint API client, form, cards, protected page and navigation in the React application. | Ran the Vite production build and exercised the endpoint-management screens against the backend. The frontend build succeeded and the main interface workflows were checked. |
+| 5. Monitoring and check history | Helped begin the monitoring service and manual check/history routes. Later scheduler and dashboard refinements were completed with ChatGPT assistance after the Code0 usage limit was reached. | Inspected and corrected implementation issues, ran the full backend test suite, and used the browser to verify successful checks, failure detection and incident recovery. The monitoring and incident workflow was demonstrated. |
 
-AI-generated changes were not accepted solely on the basis of a completion report. Local tests, builds, source inspection and browser demonstrations were used to verify behavior. The final scheduler and dashboard were verified separately through the 255-test and 263-test runs.
+AI-assisted code was not accepted solely on the basis of a tool's completion message. I reviewed the implementation and used tests, builds and browser checks to verify the resulting behavior. The latest recorded full test run passed all 288 tests across 8 suites.
 
 ## Design decisions and limitations
 
@@ -268,22 +267,22 @@ Prashant Hiremath — [GitHub profile](https://github.com/Prashant-1106)
 
 ## Hosted assessment demo
 
-The hosted deployment serves the React build and Express API from one HTTPS origin. Public registration is protected by Cloudflare Turnstile: the browser uses the public site key, while the backend validates each one-time token with Cloudflare Siteverify and checks the expected hostname and the \`register\` action. Production registration fails closed if the Turnstile secret or expected hostname is missing.
+The hosted deployment serves the React build and Express API from one HTTPS origin. Public registration is protected by Cloudflare Turnstile: the browser uses the public site key, while the backend validates each one-time token with Cloudflare Siteverify and checks the expected hostname and the `register` action. Production registration fails closed if the Turnstile secret or expected hostname is missing.
 
 The production monitor limit is five endpoints per account. Only these exact HTTPS targets are permitted (including at outbound check time):
 
-- \`https://example.com/\`
-- \`https://jsonplaceholder.typicode.com/posts/1\`
-- \`https://httpbin.org/status/200\`
-- \`https://httpbin.org/status/503\`
+- `https://example.com/`
+- `https://jsonplaceholder.typicode.com/posts/1`
+- `https://httpbin.org/status/200`
+- `https://httpbin.org/status/503`
 
 Registration is rate-limited to 10 attempts per IP per 15 minutes. There is currently no email-verification flow; Turnstile reduces automated signups but is not a substitute for email ownership verification. This remains an assessment demo, not a production availability service. Render Free may sleep after inactivity; scheduled checks run only while the backend is active.
 
 Render Web Service configuration (repository root):
 
-- Build: \`npm ci --include=dev && npm run build --workspace client\`
-- Start: \`npm run start --workspace server\`
-- Health check path: \`/api/health\`
-- Environment: \`NODE_ENV=production\`, \`MONGODB_URI\`, a fresh \`JWT_SECRET\`, \`CLIENT_URL\`, \`TURNSTILE_SECRET_KEY\`, \`TURNSTILE_EXPECTED_HOSTNAME=api-sentinel-4xys.onrender.com\`, and \`VITE_TURNSTILE_SITE_KEY\` (the Vite key must be available at build time). Set all secrets privately in Render; never commit them. Render supplies \`PORT\`.
+- Build: `npm ci --include=dev && npm run build --workspace client`
+- Start: `npm run start --workspace server`
+- Health check path: `/api/health`
+- Environment: `NODE_ENV=production`, `MONGODB_URI`, a fresh `JWT_SECRET`, `CLIENT_URL`, `TURNSTILE_SECRET_KEY`, `TURNSTILE_EXPECTED_HOSTNAME=api-sentinel-4xys.onrender.com`, and `VITE_TURNSTILE_SITE_KEY` (the Vite key must be available at build time). Set all secrets privately in Render; never commit them. Render supplies `PORT`.
 
-Create a Turnstile widget restricted to the hostname \`api-sentinel-4xys.onrender.com\), use Managed mode, and set the widget action to \`register\`. Store the site key as \`VITE_TURNSTILE_SITE_KEY\` and the secret key as \`TURNSTILE_SECRET_KEY\`. Add only the hosting service's outbound IP ranges to the Atlas network access list.
+Create a Turnstile widget restricted to the hostname `api-sentinel-4xys.onrender.com`, use Managed mode, and set the widget action to `register`. Store the site key as `VITE_TURNSTILE_SITE_KEY` and the secret key as `TURNSTILE_SECRET_KEY`. Add only the hosting service's outbound IP ranges to the Atlas network access list.
