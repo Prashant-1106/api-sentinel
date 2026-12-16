@@ -803,3 +803,25 @@ a:hover {
     font-size: 1.6rem;
   }
 }
+
+
+/* ---------- Public registration bot verification ---------- */
+.turnstile-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.turnstile-widget {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  min-height: 65px;
+  overflow: hidden;
+}
+
+.turnstile-widget iframe {
+  max-width: 100%;
+}
