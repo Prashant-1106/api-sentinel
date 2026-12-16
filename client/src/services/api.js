@@ -20,7 +20,7 @@ const resolveErrorMessage = (data, status) => {
   if (data && Array.isArray(data.errors) && data.errors.length > 0) {
     return data.errors.map((e) => e.message).join(', ');
   }
-  return \`Request failed (\${status})\`;
+  return 'Request failed (' + status + ')';
 };
 
 const apiRequest = async (path, options = {}) => {
