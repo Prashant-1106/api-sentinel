@@ -1,5 +1,7 @@
 # API Sentinel
 
+**Live Demo:** https://api-sentinel-4xys.onrender.com
+
 **A MERN-stack API health monitoring and incident tracking application.**
 
 API Sentinel helps developers track the health and performance of HTTP APIs from a single dashboard. Users register, configure endpoints, run on-demand checks, schedule recurring checks and inspect failures and recovery events. The dashboard uses stored monitoring results rather than simulated statistics.
