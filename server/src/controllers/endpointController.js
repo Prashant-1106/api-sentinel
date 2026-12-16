@@ -24,6 +24,18 @@ const Endpoint = require('../models/Endpoint');
 const CheckResult = require('../models/CheckResult');
 const Incident = require('../models/Incident');
 const toSafeEndpoint = require('../utils/toSafeEndpoint');
+const { performCheck, acquireEndpoint } = require('../services/checkCoordinator');
+
+const toSafeCheckResult = (result) => ({
+  id: result._id.toString(),
+  endpoint: result.endpoint.toString(),
+  outcome: result.outcome,
+  statusCode: result.statusCode ?? null,
+  latencyMs: result.latencyMs ?? null,
+  errorMessage: result.errorMessage ?? null,
+  checkedAt: result.checkedAt,
+  source: result.source,
+});
 
 const MAX_ENDPOINTS_PER_USER = 25;
 const LIST_LIMIT = 100;
@@ -109,10 +121,17 @@ const getById = async (req, res, next) => {
 
 // PUT /api/endpoints/:id — full replace of the editable fields only.
 const update = async (req, res, next) => {
+  let release;
   try {
+    const owned = await findOwnedEndpoint(req);
+    release = acquireEndpoint(owned._id);
     const endpoint = await findOwnedEndpoint(req);
     const data = matchedData(req);
 
+    if (endpoint.url !== data.url || endpoint.method !== (data.method ?? 'GET')) {
+      endpoint.currentStatus = 'unknown';
+    }
+    endpoint.nextCheckAt = null;
     endpoint.name = data.name;
     endpoint.url = data.url;
     endpoint.method = data.method ?? 'GET';
@@ -127,15 +146,19 @@ const update = async (req, res, next) => {
     });
   } catch (err) {
     return next(err);
-  }
+  } finally { if (release) release(); }
 };
 
 // PATCH /api/endpoints/:id/active { isActive } — absolute set (idempotent).
 const setActive = async (req, res, next) => {
+  let release;
   try {
+    const owned = await findOwnedEndpoint(req);
+    release = acquireEndpoint(owned._id);
     const endpoint = await findOwnedEndpoint(req);
     const { isActive } = matchedData(req);
 
+    if (isActive && !endpoint.isActive) endpoint.nextCheckAt = null;
     endpoint.isActive = isActive;
     await endpoint.save();
 
@@ -146,12 +169,15 @@ const setActive = async (req, res, next) => {
     });
   } catch (err) {
     return next(err);
-  }
+  } finally { if (release) release(); }
 };
 
 // DELETE /api/endpoints/:id — removes the endpoint and its future history.
 const remove = async (req, res, next) => {
+  let release;
   try {
+    const owned = await findOwnedEndpoint(req);
+    release = acquireEndpoint(owned._id);
     const endpoint = await findOwnedEndpoint(req);
 
     await CheckResult.deleteMany({ endpoint: endpoint._id });
@@ -161,7 +187,51 @@ const remove = async (req, res, next) => {
     return res.status(200).json({ success: true, message: 'Endpoint deleted' });
   } catch (err) {
     return next(err);
+  } finally { if (release) release(); }
+};
+
+// The shared coordinator handles persistence, scheduling, and incident transitions.
+const check = async (req, res, next) => {
+  try {
+    const owned = await findOwnedEndpoint(req);
+    const { endpoint, check: saved } = await performCheck(owned._id, { source: 'manual', owner: req.userDoc._id });
+    return res.status(201).json({
+      success: true,
+      message: saved.outcome === 'success' ? 'Check completed: up' : 'Check completed: down',
+      endpoint: toSafeEndpoint(endpoint),
+      check: toSafeCheckResult(saved),
+    });
+  } catch (err) { return next(err); }
+};
+
+// GET /:id/checks — the caller's endpoint's check history, newest first.
+const listChecks = async (req, res, next) => {
+  try {
+    const endpoint = await findOwnedEndpoint(req);
+    const checks = await CheckResult.find({
+      endpoint: endpoint._id
+    })
+      .sort({ checkedAt: -1 })
+      .limit(100);
+    return res.status(200).json({
+      success: true,
+      checks: checks.map(toSafeCheckResult),
+    });
+  } catch (err) {
+    return next(err);
   }
 };
 
-module.exports = { create, list, getById, update, setActive, remove };
+// Owner-scoped incident history, newest first.
+const listIncidents = async (req, res, next) => {
+  try {
+    const endpoint = await findOwnedEndpoint(req);
+    const incidents = await Incident.find({ endpoint: endpoint._id, owner: req.userDoc._id }).sort({ startedAt: -1 }).limit(100);
+    return res.json({ success: true, incidents: incidents.map((item) => ({
+      id: item._id.toString(), status: item.status, reason: item.reason,
+      startedAt: item.startedAt, resolvedAt: item.resolvedAt,
+    })) });
+  } catch (err) { return next(err); }
+};
+
+module.exports = { create, list, getById, update, setActive, remove, check, listChecks, listIncidents };

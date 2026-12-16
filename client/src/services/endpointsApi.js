@@ -26,4 +26,7 @@ export const setEndpointActive = (id, isActive) =>
 // DELETE /api/endpoints/:id.
 export const deleteEndpoint = (id) => api.delete(`/api/endpoints/${id}`);
 
-export default { listEndpoints, createEndpoint, getEndpoint, updateEndpoint, deleteEndpoint, setEndpointActive };
+export const checkEndpoint = (id) => api.post(`/api/endpoints/${id}/check`, {});
+export const listChecks = (id) => api.get(`/api/endpoints/${id}/checks`).then((data) => data.checks || []);
+export const listIncidents = (id) => api.get(`/api/endpoints/${id}/incidents`).then((data) => data.incidents || []);
+export default { listEndpoints, createEndpoint, getEndpoint, updateEndpoint, deleteEndpoint, setEndpointActive, checkEndpoint, listChecks, listIncidents };

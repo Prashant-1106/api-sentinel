@@ -49,6 +49,8 @@ const endpointSchema = new mongoose.Schema({
     enum: ['up', 'down', 'unknown'],
     default: 'unknown',
   },
+  // Next due time is server-managed; null means the monitor is due now.
+  nextCheckAt: { type: Date, default: null },
   createdAt: {
     type: Date,
     default: Date.now,
@@ -66,6 +68,7 @@ endpointSchema.pre('save', function () {
 });
 
 endpointSchema.index({ owner: 1, isActive: 1 });
+endpointSchema.index({ isActive: 1, nextCheckAt: 1 });
 // Newest-first per-owner listing for GET /api/endpoints.
 endpointSchema.index({ owner: 1, createdAt: -1 });
 

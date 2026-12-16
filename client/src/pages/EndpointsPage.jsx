@@ -10,7 +10,7 @@ import DashboardLayout from '../components/DashboardLayout';
 import EndpointForm from '../components/EndpointForm';
 import EndpointCard from '../components/EndpointCard';
 import { useAuth } from '../context/AuthContext';
-import { listEndpoints, createEndpoint, updateEndpoint, setEndpointActive, deleteEndpoint } from '../services/endpointsApi';
+import { listEndpoints, createEndpoint, updateEndpoint, setEndpointActive, deleteEndpoint, checkEndpoint, listChecks, listIncidents } from '../services/endpointsApi';
 
 export default function EndpointsPage() {
   const { user, handleUnauthorized } = useAuth();
@@ -116,6 +116,37 @@ export default function EndpointsPage() {
     }
   };
 
+  const handleCheck = async (id) => {
+    setActionBusy('check:' + id);
+    setFormError('');
+    try {
+      const result = await checkEndpoint(id);
+      setEndpoints((items) => items.map((e) => e.id === id ? result.endpoint : e));
+      return result.check;
+    } catch (err) {
+      if (err.status === 401) handleUnauthorized();
+      else setFormError(err.message || 'Check failed');
+      throw err;
+    } finally { setActionBusy(null); }
+  };
+  const handleHistory = async (id) => {
+    try { return await listChecks(id); }
+    catch (err) {
+      if (err.status === 401) handleUnauthorized();
+      else setFormError(err.message || 'History could not be loaded');
+      throw err;
+    }
+  };
+
+  const handleIncidents = async (id) => {
+    try { return await listIncidents(id); }
+    catch (err) {
+      if (err.status === 401) handleUnauthorized();
+      else setFormError(err.message || 'Incidents could not be loaded');
+      throw err;
+    }
+  };
+
   const formEndpoint = editingId ? endpoints.find((e) => e.id === editingId) || null : null;
 
   if (loading) {
@@ -151,6 +182,7 @@ export default function EndpointsPage() {
         <button type="button" className="submit-button primary" onClick={() => { setFormOpen((v) => !v); setEditingId(null); }}>
           Add endpoint
         </button>
+        <button type="button" className="submit-button ghost" onClick={load} disabled={actionBusy !== null}>Refresh status</button>
       </section>
 
       {formOpen && (
@@ -178,6 +210,9 @@ export default function EndpointsPage() {
               onEdit={(endpoint) => { setEditingId(endpoint.id); setFormOpen(true); setFormError(''); }}
               onToggle={handleToggle}
               onDelete={handleDelete}
+              onCheck={handleCheck}
+              onHistory={handleHistory}
+              onIncidents={handleIncidents}
             />
           ))}
         </section>

@@ -64,9 +64,7 @@ export default function DashboardLayout({ children }) {
           >
             Endpoints
           </NavLink>
-          <span className="sidebar-link sidebar-link-disabled" aria-disabled="true" title="Coming in a later phase">
-            Incidents
-          </span>
+          <a className="sidebar-link" href="/#incidents">Incidents</a>
         </nav>
 
         <div className="sidebar-account">

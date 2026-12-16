@@ -11,6 +11,7 @@ const { rateLimit } = require('express-rate-limit');
 const healthRoute = require('./routes/health');
 const authRoute = require('./routes/auth');
 const endpointsRoute = require('./routes/endpoints');
+const dashboardRoute = require('./routes/dashboard');
 const errorHandler = require('./middleware/errorHandler');
 
 // The placeholder shipped in .env.example. A real secret must be generated
@@ -81,6 +82,7 @@ app.use('/api', limiter);
 app.use('/api/health', healthRoute);
 app.use('/api/auth', authRoute);
 app.use('/api/endpoints', endpointsRoute);
+app.use('/api/dashboard', dashboardRoute);
 
 app.use(errorHandler);
 

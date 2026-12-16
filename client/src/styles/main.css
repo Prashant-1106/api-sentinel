@@ -509,8 +509,238 @@ a:hover {
   color: var(--danger);
 }
 
-.empty-state {
-  border-style: dashed;
+/* ---------- Endpoints management page ---------- */
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.page-title {
+  font-size: 1.7rem;
+  font-weight: 700;
+}
+
+.endpoints-toolbar {
+  display: flex;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+  justify-content: flex-start;
+}
+
+.endpoint-form {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.endpoint-form-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.endpoint-form-actions {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: flex-end;
+}
+
+.endpoint-form-actions .submit-button {
+  flex: 1;
+  max-width: 220px;
+}
+
+.field-select {
+  width: 100%;
+  padding: 0.65rem 0.8rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-soft);
+  color: var(--text);
+  font-size: 0.95rem;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.field-select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.submit-button.ghost {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.submit-button.ghost:hover:not(:disabled) {
+  background: var(--panel-2);
+  border-color: var(--text-muted);
+}
+
+.submit-button.small {
+  width: auto;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.85rem;
+}
+
+.submit-button.danger {
+  border-color: var(--danger-border);
+}
+
+.submit-button.danger:hover:not(:disabled) {
+  background: var(--danger-bg);
+}
+
+.endpoints-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1rem;
+}
+
+.endpoint-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.endpoint-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.endpoint-card-name {
+  font-size: 1.02rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.endpoint-card-url {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.endpoint-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  color: var(--text-muted);
+  font-size: 0.83rem;
+}
+
+.chip {
+  display: inline-block;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: var(--panel-2);
+  color: var(--text);
+  letter-spacing: 0.04em;
+}
+
+.chip-status-up {
+  background: rgba(52, 211, 153, 0.15);
+  color: var(--success);
+}
+
+.chip-status-down {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.chip-status-unknown {
+  background: rgba(147, 164, 189, 0.15);
+  color: var(--text-muted);
+}
+
+.pill {
+  display: inline-block;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.pill-on {
+  background: rgba(52, 211, 153, 0.15);
+  color: var(--success);
+}
+
+.pill-off {
+  background: rgba(147, 164, 189, 0.15);
+  color: var(--text-muted);
+}
+
+.endpoint-card-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+
+.endpoint-card-actions .submit-button {
+  flex: 1;
+  min-width: 90px;
+}
+
+/* Recent endpoints list on the dashboard */
+.endpoint-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.endpoint-list-item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.endpoint-list-item:last-child {
+  border-bottom: none;
+}
+
+.endpoint-list-item-name {
+  font-weight: 600;
+  font-size: 0.94rem;
+}
+
+.endpoint-list-item-url {
+  color: var(--text-muted);
+  font-size: 0.83rem;
+  overflow-wrap: anywhere;
+  flex: 1;
+  min-width: 120px;
+}
+
+.endpoint-list-item-method {
+  font-size: 0.78rem;
+  color: var(--accent);
+  font-weight: 700;
 }
 
 /* ---------- Responsive ---------- */

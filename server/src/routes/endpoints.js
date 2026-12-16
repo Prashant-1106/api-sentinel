@@ -9,6 +9,9 @@
 // pass as a valid interval. Every safety failure on `url` returns the one
 // generic message from validateEndpointUrl (no resolver/network oracle).
 const express = require('express');
+const limiter = require('express-rate-limit');
+const rateLimit = limiter.rateLimit || limiter;
+const manualCheckLimit = rateLimit({ windowMs: 60000, max: 10, standardHeaders: true, legacyHeaders: false, message: { success: false, message: 'Too many checks. Try again shortly.' } });
 const { body, param } = require('express-validator');
 
 const endpointController = require('../controllers/endpointController');
@@ -79,11 +82,21 @@ const setActiveChains = [
     .withMessage('isActive must be true or false'),
 ];
 
+// Validation for GET /:id/checks — lists stored check results.
+const checksChain = [
+  param('id').isString().withMessage('Endpoint not found'),
+];
+
 // Id params: existence/ownership/malformation all collapse to the same
 // generic 404 in the controller. The string gate here only keeps matchedData
 // clean; findOwnedEndpoint re-checks ObjectId validity before any query.
 const idChain = [
   param('id').isString().withMessage('Endpoint not found'),
+];
+
+// Manual check: POST /:id/check (mutation, origin checked)
+const checkChain = [
+  ...idChain,
 ];
 
 router.post('/', protect, requireAllowedOrigin, validate(endpointChains), endpointController.create);
@@ -92,5 +105,8 @@ router.get('/:id', protect, validate(idChain), endpointController.getById);
 router.put('/:id', protect, requireAllowedOrigin, validate([...idChain, ...endpointChains]), endpointController.update);
 router.patch('/:id/active', protect, requireAllowedOrigin, validate([...idChain, ...setActiveChains]), endpointController.setActive);
 router.delete('/:id', protect, requireAllowedOrigin, validate(idChain), endpointController.remove);
+router.post('/:id/check', protect, requireAllowedOrigin, manualCheckLimit, validate(checkChain), endpointController.check);
+router.get('/:id/checks', protect, validate(checksChain), endpointController.listChecks);
+router.get('/:id/incidents', protect, validate(idChain), endpointController.listIncidents);
 
 module.exports = router;

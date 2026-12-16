@@ -18,6 +18,7 @@ import PublicOnlyRoute from './components/PublicOnlyRoute';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import DashboardPage from './pages/DashboardPage';
+import EndpointsPage from './pages/EndpointsPage';
 
 function RouteLoading() {
   return (
@@ -38,6 +39,14 @@ export default function App() {
             element={
               <ProtectedRoute fallback={<RouteLoading />}>
                 <DashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/endpoints"
+            element={
+              <ProtectedRoute fallback={<RouteLoading />}>
+                <EndpointsPage />
               </ProtectedRoute>
             }
           />
