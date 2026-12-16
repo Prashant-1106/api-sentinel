@@ -58,9 +58,12 @@ export default function DashboardLayout({ children }) {
           >
             Overview
           </NavLink>
-          <span className="sidebar-link sidebar-link-disabled" aria-disabled="true" title="Coming in a later phase">
+          <NavLink
+            to="/endpoints"
+            className={({ isActive }) => `sidebar-link${isActive ? ' sidebar-link-active' : ''}`}
+          >
             Endpoints
-          </span>
+          </NavLink>
           <span className="sidebar-link sidebar-link-disabled" aria-disabled="true" title="Coming in a later phase">
             Incidents
           </span>
