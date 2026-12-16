@@ -1,12 +1,5 @@
-// Registration page.
-// - Fields: name, email, password, confirm password — all validated
-//   client-side on blur/submit, with server field errors mapped inline.
-// - IMPORTANT (Phase 2 scope): the name is collected for display only. The
-//   backend account is email + password (see User model / POST
-//   /api/auth/register), so `name` is never sent to the API and never
-//   persisted — persisting names needs a backend change in a later phase.
-// - On success the AuthContext register() stores the safe user (the backend
-//   also sets the session cookie) and we navigate to the dashboard.
+// Public registration page with Cloudflare Turnstile verification in production.
+// Local development and automated tests continue to work without Turnstile keys.
 
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -15,6 +8,7 @@ import FormError from '../components/FormError';
 import PasswordField from '../components/PasswordField';
 import SubmitButton from '../components/SubmitButton';
 import TextField from '../components/TextField';
+import TurnstileWidget from '../components/TurnstileWidget';
 import { useAuth } from '../context/AuthContext';
 import {
   serverFieldErrors,
@@ -23,6 +17,9 @@ import {
   validateName,
   validateRegisterPassword,
 } from '../utils/validation';
+
+const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY || '';
+const TURNSTILE_REQUIRED = import.meta.env.PROD;
 
 export default function RegisterPage() {
   const { register, authError } = useAuth();
@@ -35,6 +32,10 @@ export default function RegisterPage() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+
+  const turnstileConfigured = !TURNSTILE_REQUIRED || Boolean(TURNSTILE_SITE_KEY);
 
   const touch = (field, value) => {
     setFieldErrors((prev) => ({ ...prev, [field]: value }));
@@ -54,15 +55,24 @@ export default function RegisterPage() {
   const handleSubmit = async (event) => {
     event.preventDefault();
     setFormError('');
-    if (!validateAll()) {
+    if (!validateAll()) return;
+
+    if (!turnstileConfigured) {
+      setFormError('Registration security verification is not configured. Please try again later.');
+      return;
+    }
+    if (TURNSTILE_REQUIRED && !turnstileToken) {
+      setFormError('Complete the security check before creating your account.');
       return;
     }
 
     setSubmitting(true);
     try {
-      // Deliberately only email + password: the backend account model has
-      // no name field in Phase 2 (name above is display-only).
-      await register({ email: email.trim(), password });
+      await register({
+        email: email.trim(),
+        password,
+        turnstileToken: turnstileToken || undefined,
+      });
       navigate('/', { replace: true });
     } catch (err) {
       const mapped = serverFieldErrors(err);
@@ -70,9 +80,18 @@ export default function RegisterPage() {
         setFieldErrors((prev) => ({ ...prev, ...mapped }));
       }
       setFormError(err && err.message ? err.message : 'Registration failed. Please try again.');
+      if (TURNSTILE_REQUIRED) {
+        setTurnstileToken('');
+        setTurnstileResetKey((value) => value + 1);
+      }
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleTurnstileError = () => {
+    setTurnstileToken('');
+    setFormError('The security check could not load. Refresh the page and try again.');
   };
 
   return (
@@ -85,7 +104,14 @@ export default function RegisterPage() {
         </p>
       }
     >
-      <FormError message={formError || (submitting ? '' : authError)} />
+      <FormError
+        message={
+          formError ||
+          (!turnstileConfigured
+            ? 'Registration security verification is not configured. Please try again later.'
+            : submitting ? '' : authError)
+        }
+      />
 
       <form className="auth-form" onSubmit={handleSubmit} noValidate>
         <TextField
@@ -125,7 +151,6 @@ export default function RegisterPage() {
           value={password}
           onChange={(e) => {
             setPassword(e.target.value);
-            // Keep the confirmation error honest while typing a new password.
             if (confirmPassword) {
               touch('confirmPassword', validateConfirmPassword(e.target.value, confirmPassword));
             }
@@ -149,7 +174,22 @@ export default function RegisterPage() {
           disabled={submitting}
         />
 
-        <SubmitButton loading={submitting}>
+        {TURNSTILE_REQUIRED && TURNSTILE_SITE_KEY ? (
+          <div className="turnstile-section">
+            <TurnstileWidget
+              siteKey={TURNSTILE_SITE_KEY}
+              onToken={setTurnstileToken}
+              onError={handleTurnstileError}
+              resetKey={turnstileResetKey}
+            />
+            <p className="field-hint">Complete the security check to create your account.</p>
+          </div>
+        ) : null}
+
+        <SubmitButton
+          loading={submitting}
+          disabled={!turnstileConfigured || (TURNSTILE_REQUIRED && !turnstileToken)}
+        >
           {submitting ? 'Creating account…' : 'Create account'}
         </SubmitButton>
       </form>

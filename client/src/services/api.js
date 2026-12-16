@@ -4,7 +4,7 @@
 //   existing Vite proxy forwards it to the Express backend with cookies
 //   staying same-site. No backend URL is hardcoded here.
 // - credentials: 'include' on every call so the browser sends and stores the
-//   HttpOnly session cookie. The JWT itself is never touched by JavaScript,
+//   HttpOnly auth cookie. The JWT itself is never touched by JavaScript,
 //   never stored in localStorage/sessionStorage, and no secret exists here.
 // - Consistent error handling: non-2xx responses throw an Error carrying the
 //   server's message (and .status / .errors when present), so pages simply
@@ -20,7 +20,7 @@ const resolveErrorMessage = (data, status) => {
   if (data && Array.isArray(data.errors) && data.errors.length > 0) {
     return data.errors.map((e) => e.message).join(', ');
   }
-  return `Request failed (${status})`;
+  return 'Request failed (' + status + ')';
 };
 
 const apiRequest = async (path, options = {}) => {
@@ -61,7 +61,6 @@ const apiRequest = async (path, options = {}) => {
   return data;
 };
 
-// Returns the safe user object from an auth payload ({ user }), or null.
 const extractUser = (data) => (data && data.user ? data.user : null);
 
 export const api = {
@@ -81,48 +80,34 @@ export const api = {
     return apiRequest(path, { method: 'PATCH', body });
   },
 
-  // DELETE sends no body by default; pass one only if a route ever needs it.
   delete(path, body) {
     return apiRequest(path, { method: 'DELETE', body });
   },
 };
 
 export const authApi = {
-  // GET /api/auth/me — restore session from the HttpOnly cookie.
-  // Returns the safe user, or null when there is no valid session (401).
-  // Network/server errors propagate so callers can distinguish "signed out"
-  // from "backend unreachable".
   async me() {
     try {
       const data = await apiRequest('/api/auth/me', { method: 'GET' });
       return extractUser(data);
     } catch (err) {
-      if (err && err.status === 401) {
-        return null;
-      }
+      if (err && err.status === 401) return null;
       throw err;
     }
   },
 
-  // POST /api/auth/register { email, password } -> { user } + sets cookie.
-  async register({ email, password }) {
-    const data = await apiRequest('/api/auth/register', {
-      method: 'POST',
-      body: { email, password },
-    });
+  async register({ email, password, turnstileToken }) {
+    const body = { email, password };
+    if (turnstileToken) body.turnstileToken = turnstileToken;
+    const data = await apiRequest('/api/auth/register', { method: 'POST', body });
     return extractUser(data);
   },
 
-  // POST /api/auth/login { email, password } -> { user } + sets cookie.
   async login({ email, password }) {
-    const data = await apiRequest('/api/auth/login', {
-      method: 'POST',
-      body: { email, password },
-    });
+    const data = await apiRequest('/api/auth/login', { method: 'POST', body: { email, password } });
     return extractUser(data);
   },
 
-  // POST /api/auth/logout (protected, POST-only) -> clears cookie server-side.
   async logout() {
     await apiRequest('/api/auth/logout', { method: 'POST' });
   },
