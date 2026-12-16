@@ -32,7 +32,7 @@ const loginLimiter = rateLimit({
   keyGenerator: (req) => {
     const email =
       req.body && typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
-    return \`\${ipKeyGenerator(req.ip)}:\${email}\`;
+    return ipKeyGenerator(req.ip) + ':' + email;
   },
   message: { success: false, message: 'Too many login attempts. Try again later.' },
 });
