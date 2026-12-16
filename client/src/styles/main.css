@@ -825,3 +825,11 @@ a:hover {
 .turnstile-widget iframe {
   max-width: 100%;
 }
+
+/* API Sentinel branding */
+.brand-mark-image {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
