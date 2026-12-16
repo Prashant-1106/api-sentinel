@@ -53,7 +53,16 @@ if (process.env.NODE_ENV === 'production') {
   app.set('trust proxy', 1);
 }
 
-app.use(helmet());
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        "script-src": ["'self'", "https://challenges.cloudflare.com"],
+        "frame-src": ["'self'", "https://challenges.cloudflare.com"],
+      },
+    },
+  })
+);
 
 // Explicit origin (never '*') with credentials so the browser accepts the
 // HttpOnly auth cookie.
