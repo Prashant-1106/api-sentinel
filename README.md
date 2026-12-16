@@ -208,7 +208,7 @@ Example endpoint creation payload:
 
 ## Testing and verification
 
-Final local run on 16 December 2026: **263 passing tests across 6 suites, 0 failures.** The Vite production build also succeeded (59 modules transformed, 400 ms in that run). Build times vary by machine.
+Last verified baseline before the public-registration change: **274 passing tests across 7 suites, 0 failures.** This branch adds 14 Turnstile-specific tests; the expected updated total is 288, but the new suite and full suite must be run locally before claiming that result. The Vite production build previously succeeded; build times vary by machine.
 
 | Suite | Tests |
 | --- | ---: |
@@ -268,20 +268,22 @@ Prashant Hiremath — [GitHub profile](https://github.com/Prashant-1106)
 
 ## Hosted assessment demo
 
-The hosted deployment is intentionally restricted: the React build and Express API share one HTTPS origin, public registration is disabled, and a reviewer account is supplied privately. The production monitor limit is five endpoints per account. Only these exact HTTPS targets are permitted (including at outbound check time):
+The hosted deployment serves the React build and Express API from one HTTPS origin. Public registration is protected by Cloudflare Turnstile: the browser uses the public site key, while the backend validates each one-time token with Cloudflare Siteverify and checks the expected hostname and the \`register\` action. Production registration fails closed if the Turnstile secret or expected hostname is missing.
 
-- `https://example.com/`
-- `https://jsonplaceholder.typicode.com/posts/1`
-- `https://httpbin.org/status/200`
-- `https://httpbin.org/status/503`
+The production monitor limit is five endpoints per account. Only these exact HTTPS targets are permitted (including at outbound check time):
 
-Use the local development setup for other authorized targets. Render Free may sleep after inactivity; scheduled checks run only while the backend is active. This is an assessment demo, not a production availability service.
+- \`https://example.com/\`
+- \`https://jsonplaceholder.typicode.com/posts/1\`
+- \`https://httpbin.org/status/200\`
+- \`https://httpbin.org/status/503\`
+
+Registration is rate-limited to 10 attempts per IP per 15 minutes. There is currently no email-verification flow; Turnstile reduces automated signups but is not a substitute for email ownership verification. This remains an assessment demo, not a production availability service. Render Free may sleep after inactivity; scheduled checks run only while the backend is active.
 
 Render Web Service configuration (repository root):
 
-- Build: `npm ci --include=dev && npm run build --workspace client`
-- Start: `npm run start --workspace server`
-- Health check path: `/api/health`
-- Environment: `NODE_ENV=production`, `MONGODB_URI` and a fresh `JWT_SECRET` (set privately in Render). `CLIENT_URL` defaults to Render's `RENDER_EXTERNAL_URL` at startup; alternatively set the exact public HTTPS origin, without a trailing slash. Render supplies `PORT`.
+- Build: \`npm ci --include=dev && npm run build --workspace client\`
+- Start: \`npm run start --workspace server\`
+- Health check path: \`/api/health\`
+- Environment: \`NODE_ENV=production\`, \`MONGODB_URI\`, a fresh \`JWT_SECRET\`, \`CLIENT_URL\`, \`TURNSTILE_SECRET_KEY\`, \`TURNSTILE_EXPECTED_HOSTNAME=api-sentinel-4xys.onrender.com\`, and \`VITE_TURNSTILE_SITE_KEY\` (the Vite key must be available at build time). Set all secrets privately in Render; never commit them. Render supplies \`PORT\`.
 
-Create a separate reviewer account through the local app connected to Atlas before deploying. Do not publish credentials. Add only the hosting service's outbound IP ranges to the Atlas network access list.
+Create a Turnstile widget restricted to the hostname \`api-sentinel-4xys.onrender.com\), use Managed mode, and set the widget action to \`register\`. Store the site key as \`VITE_TURNSTILE_SITE_KEY\` and the secret key as \`TURNSTILE_SECRET_KEY\`. Add only the hosting service's outbound IP ranges to the Atlas network access list.
