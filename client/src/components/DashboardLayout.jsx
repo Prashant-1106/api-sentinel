@@ -43,7 +43,11 @@ export default function DashboardLayout({ children }) {
     <div className="dashboard-shell">
       <aside className="sidebar">
         <div className="sidebar-brand">
-          <span className="brand-mark" aria-hidden="true">AS</span>
+        <img
+  className="brand-mark-image"
+  src="/api-sentinel-icon.png"
+  alt="API Sentinel"
+/>
           <span className="sidebar-brand-text">
             <span className="brand-name">API Sentinel</span>
             <span className="sidebar-brand-tag">Monitoring</span>
