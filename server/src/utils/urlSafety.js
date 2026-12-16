@@ -27,6 +27,12 @@ const net = require('net');
 
 const MAX_URL_LENGTH = 2048;
 const DNS_TIMEOUT_MS = 4000;
+const DEMO_URLS = new Set([
+  'https://example.com/',
+  'https://jsonplaceholder.typicode.com/posts/1',
+  'https://httpbin.org/status/200',
+  'https://httpbin.org/status/503',
+]);
 
 // Port 0 plus well-known sensitive service ports. Any other port (8080,
 // 8443, custom API ports, ...) is allowed: monitoring targets are arbitrary
@@ -332,6 +338,11 @@ const parseUrlSafety = (input) => {
   url.hash = '';
   const normalizedUrl = url.href;
   if (normalizedUrl.length > MAX_URL_LENGTH) return fail('normalized-too-long');
+  // Public assessment demo: exact HTTPS targets only, in both URL validation
+  // and the outbound check service. Development keeps its original policy.
+  if (process.env.NODE_ENV === 'production' && !DEMO_URLS.has(normalizedUrl)) {
+    return fail('demo-target-not-allowed');
+  }
 
   return { ok: true, normalizedUrl, hostname, port, isIpLiteral };
 };

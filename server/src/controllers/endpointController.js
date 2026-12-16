@@ -37,7 +37,7 @@ const toSafeCheckResult = (result) => ({
   source: result.source,
 });
 
-const MAX_ENDPOINTS_PER_USER = 25;
+const MAX_ENDPOINTS_PER_USER = process.env.NODE_ENV === 'production' ? 5 : 25;
 const LIST_LIMIT = 100;
 
 const httpError = (status, message) => {

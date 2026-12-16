@@ -262,3 +262,24 @@ AI-generated changes were not accepted solely on the basis of a completion repor
 ## Author
 
 Prashant Hiremath — [GitHub profile](https://github.com/Prashant-1106)
+
+
+## Hosted assessment demo
+
+The hosted deployment is intentionally restricted: the React build and Express API share one HTTPS origin, public registration is disabled, and a reviewer account is supplied privately. The production monitor limit is five endpoints per account. Only these exact HTTPS targets are permitted (including at outbound check time):
+
+- `https://example.com/`
+- `https://jsonplaceholder.typicode.com/posts/1`
+- `https://httpbin.org/status/200`
+- `https://httpbin.org/status/503`
+
+Use the local development setup for other authorized targets. Render Free may sleep after inactivity; scheduled checks run only while the backend is active. This is an assessment demo, not a production availability service.
+
+Render Web Service configuration (repository root):
+
+- Build: `npm ci --include=dev && npm run build --workspace client`
+- Start: `npm run start --workspace server`
+- Health check path: `/api/health`
+- Environment: `NODE_ENV=production`, `MONGODB_URI` and a fresh `JWT_SECRET` (set privately in Render). `CLIENT_URL` defaults to Render's `RENDER_EXTERNAL_URL` at startup; alternatively set the exact public HTTPS origin, without a trailing slash. Render supplies `PORT`.
+
+Create a separate reviewer account through the local app connected to Atlas before deploying. Do not publish credentials. Add only the hosting service's outbound IP ranges to the Atlas network access list.

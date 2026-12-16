@@ -5,6 +5,7 @@
 const cookieParser = require('cookie-parser');
 const cors = require('cors');
 const express = require('express');
+const path = require('node:path');
 const helmet = require('helmet');
 const { rateLimit } = require('express-rate-limit');
 
@@ -57,6 +58,12 @@ app.use(helmet());
 // Explicit origin (never '*') with credentials so the browser accepts the
 // HttpOnly auth cookie.
 const clientOrigin = process.env.CLIENT_URL || 'http://localhost:5173';
+if (process.env.NODE_ENV === 'production') {
+  const origin = new URL(clientOrigin);
+  if (origin.protocol !== 'https:' || origin.origin !== clientOrigin) {
+    throw new Error('Production CLIENT_URL must be an exact HTTPS origin');
+  }
+}
 app.use(
   cors({
     origin: clientOrigin,
@@ -83,6 +90,16 @@ app.use('/api/health', healthRoute);
 app.use('/api/auth', authRoute);
 app.use('/api/endpoints', endpointsRoute);
 app.use('/api/dashboard', dashboardRoute);
+
+// Serve the built React app from the same HTTPS origin as the API.
+if (process.env.NODE_ENV === 'production') {
+  const clientDist = path.resolve(__dirname, '../../client/dist');
+  app.use('/api', (_req, res) => res.status(404).json({ success: false, message: 'API route not found' }));
+  app.use(express.static(clientDist));
+  app.get(['/', '/login', '/register', '/endpoints'], (_req, res, next) => {
+    res.sendFile(path.join(clientDist, 'index.html'), (err) => { if (err) next(err); });
+  });
+}
 
 app.use(errorHandler);
 

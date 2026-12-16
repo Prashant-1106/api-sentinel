@@ -23,7 +23,7 @@ const defaultTransport = ({ hostname, port, path, method, isTLS, servername, hos
     };
     const options = {
       hostname, port, path, method, agent: false,
-      headers: { Host: hostHeader || servername, 'Accept-Encoding': 'identity' },
+      headers: { Host: hostHeader || servername, 'Accept-Encoding': 'identity', 'User-Agent': 'API-Sentinel-Assessment-Demo/1.0' },
     };
     if (isTLS) {
       options.rejectUnauthorized = true;

@@ -35,7 +35,7 @@ const loginLimiter = rateLimit({
   keyGenerator: (req) => {
     const email =
       req.body && typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
-    return `${ipKeyGenerator(req)}:${email}`;
+    return `${ipKeyGenerator(req.ip)}:${email}`;
   },
   message: { success: false, message: 'Too many login attempts. Try again later.' },
 });
@@ -75,7 +75,13 @@ const loginChains = [
   body('password').isString().withMessage('Password is required').bail().notEmpty().withMessage('Password is required'),
 ];
 
-router.post('/register', requireAllowedOrigin, registerLimiter, validate(registerChains), authController.register);
+const restrictDemoRegistration = (_req, res, next) => {
+  if (process.env.NODE_ENV === 'production') {
+    return res.status(403).json({ success: false, message: 'Public registration is disabled in the hosted demo. Use your supplied reviewer account.' });
+  }
+  next();
+};
+router.post('/register', requireAllowedOrigin, restrictDemoRegistration, registerLimiter, validate(registerChains), authController.register);
 router.post('/login', requireAllowedOrigin, loginLimiter, validate(loginChains), authController.login);
 router.get('/me', protect, authController.getMe);
 router.post('/logout', requireAllowedOrigin, protect, authController.logout);
